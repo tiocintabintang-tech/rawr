@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Dodge the Falling Blocks</title>
+    <style>
+        body {
+            background: #222;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+        }
+        #gameCanvas {
+            background: #333;
+            border: 3px solid #fff;
+            display: block;
+        }
+        #score {
+            color: #fff;
+            font-size: 1.5em;
+            position: absolute;
+            top: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            font-family: sans-serif;
+        }
+        #gameOver {
+            display: none;
+            color: #fff;
+            font-size: 2em;
+            position: absolute;
+            top: 60px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            font-family: sans-serif;
+        }
+    </style>
+</head>
+<body>
+    <div id="score">Score: 0</div>
+    <div id="gameOver">Game Over! Press Space to Restart</div>
+    <canvas id="gameCanvas" width="400" height="600"></canvas>
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreDiv = document.getElementById('score');
+        const gameOverDiv = document.getElementById('gameOver');
+
+        const player = {
+            x: canvas.width / 2 - 20,
+            y: canvas.height - 40,
+            w: 40,
+            h: 20,
+            speed: 8
+        };
+
+        let blocks = [];
+        let blockSpeed = 3;
+        let score = 0;
+        let gameOver = false;
+
+        function resetGame() {
+            player.x = canvas.width / 2 - 20;
+            blocks = [];
+            blockSpeed = 3;
+            score = 0;
+            scoreDiv.textContent = "Score: 0";
+            gameOver = false;
+            gameOverDiv.style.display = "none";
+            loop();
+        }
+
+        function createBlock() {
+            let w = Math.random() * 40 + 30;
+            let x = Math.random() * (canvas.width - w);
+            blocks.push({
+                x: x,
+                y: -30,
+                w: w,
+                h: 20
+            });
+        }
+
+        function drawPlayer() {
+            ctx.fillStyle = "#4CAF50";
+            ctx.fillRect(player.x, player.y, player.w, player.h);
+        }
+
+        function drawBlocks() {
+            ctx.fillStyle = "#F44336";
+            blocks.forEach(b => {
+                ctx.fillRect(b.x, b.y, b.w, b.h);
+            });
+        }
+
+        function moveBlocks() {
+            blocks.forEach(b => {
+                b.y += blockSpeed;
+            });
+            // Remove off-screen blocks
+            blocks = blocks.filter(b => b.y < canvas.height);
+        }
+
+        function checkCollision() {
+            for (let b of blocks) {
+                if (
+                    player.x < b.x + b.w &&
+                    player.x + player.w > b.x &&
+                    player.y < b.y + b.h &&
+                    player.y + player.h > b.y
+                ) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        let keys = {};
+        document.addEventListener('keydown', e => {
+            keys[e.code] = true;
+            if (gameOver && e.code === "Space") {
+                resetGame();
+            }
+        });
+        document.addEventListener('keyup', e => {
+            keys[e.code] = false;
+        });
+
+        let lastBlockTime = 0;
+        let blockInterval = 700;
+
+        function loop(ts = 0) {
+            if (gameOver) return;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Move player
+            if (keys["ArrowLeft"]) player.x -= player.speed;
+            if (keys["ArrowRight"]) player.x += player.speed;
+            player.x = Math.max(0, Math.min(canvas.width - player.w, player.x));
+
+            // Create blocks
+            if (ts - lastBlockTime > blockInterval) {
+                createBlock();
+                lastBlockTime = ts;
+                blockSpeed += 0.2; // Increase difficulty over time
+                blockInterval = Math.max(300, blockInterval - 4); // Faster spawn
+            }
+
+            moveBlocks();
+            drawPlayer();
+            drawBlocks();
+
+            // Increase score for each frame survived
+            score++;
+            scoreDiv.textContent = "Score: " + score;
+
+            // Collision
+            if (checkCollision()) {
+                gameOver = true;
+                gameOverDiv.style.display = "block";
+                return;
+            }
+
+            requestAnimationFrame(loop);
+        }
+
+        resetGame();
+    </script>
+</body>
+</html>
